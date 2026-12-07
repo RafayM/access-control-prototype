@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Access Control Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Urbanist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #202430;
+    --copy: #5c6471;
+    --muted: #8b92a0;
+    --line: #e6e8ee;
+    --border: #e1e3ea;
+    --blue: #3a72e8;
+    --tint: #eff3ff;
+    --soft: #f6f8fc;
+    --gray: #f4f5f7;
+    --green: #3e874e;
+    --amber: #ae7b24;
+    --red: #b74941;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: 'Urbanist', 'Inter', system-ui, sans-serif; color: var(--ink); background: #fff; min-width: 1280px; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  /* chrome */
+  .topbar { height: 56px; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 22px; background: #fff; position: relative; z-index: 5; }
+  .logo { display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 500; width: 160px; }
+  .logo svg { width: 20px; height: 20px; }
+  .nav { display: flex; height: 100%; }
+  .nav a { display: flex; align-items: center; padding: 0 20px 0 18px; font-size: 15px; color: var(--ink); text-decoration: none; font-weight: 500; }
+  .nav a.on { color: var(--blue); box-shadow: inset 0 -2px 0 var(--blue); }
+  .right { margin-left: auto; display: flex; align-items: center; gap: 28px; font-size: 12px; color: var(--copy); text-align: right; line-height: 1.5; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg,#d7b8a3,#8a6a58); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border); }
+  .layout { display: flex; min-height: calc(100vh - 56px); }
+  .side { width: 256px; flex: none; background: #eaeaf1; border-right: 1px solid #dadbe7; padding: 16px 0 0; color: #585b89; }
+  .portal { background: #fff; border-radius: 4px; margin: 0 16px; padding: 10px 8px 8px; }
+  .portal b { display: block; font-weight: 600; font-size: 16px; line-height: 24px; color: #585b89; }
+  .portal .meta { display: flex; align-items: center; gap: 8px; height: 24px; font-size: 13px; color: #585b89; }
+  .portal .meta svg { width: 16px; height: 16px; flex: none; }
+  .portal .meta strong { font-weight: 600; }
+  .portal .meta span { font-weight: 400; }
+  .side hr { border: 0; border-top: 1px solid #dadbe7; margin: 16px 16px 0; }
+  .side h6 { margin: 0; padding: 0 16px; height: 20px; line-height: 20px; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: #8386af; }
+  .side h6.first { margin-top: 14px; }
+  .side h6 + a { margin-top: 6px; }
+  .side a + h6 { margin-top: 15px; }
+  .side a { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; font-size: 16px; font-weight: 400; color: #585b89; text-decoration: none; }
+  .side a svg { width: 16px; height: 16px; flex: none; }
+  .side a.on { background: #dadbe7; color: #0363ED; font-weight: 500; }
+  main { flex: 1; padding: 20px 24px 60px; min-width: 0; }
+  .crumb { font-size: 14px; color: var(--muted); margin-bottom: 18px; }
+  .crumb span { color: var(--ink); margin-left: 14px; }
+  h1 { font-weight: 500; font-size: 24px; margin: 0 0 38px; }
+
+  .card { border: 1px solid #dadbe7; border-radius: 4px; background: #fff; }
+  .instr { padding: 24px; margin-bottom: 24px; }
+  .instr h2 { margin: 0 0 20px; font-size: 16px; font-weight: 500; }
+  .instr p { margin: 0 0 8px; font-size: 14px; color: #757575; font-weight: 500; line-height: 17px; }
+  .instr p:last-child { margin: 0; }
+  .instr p::before { content: '\2192'; margin-right: 6px; }
+
+  /* toolbar */
+  .toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 14px; margin-bottom: 12px; min-height: 40px; }
+  .status { font-family: Inter, sans-serif; font-size: 13px; color: var(--muted); }
+  .save { font-family: Inter, sans-serif; font-weight: 600; font-size: 14px; height: 40px; padding: 0 28px; border-radius: 6px; background: #0363ED; color: #fff; transition: background .15s; }
+  .save:hover:not(:disabled) { background: #0252c4; }
+  .save:disabled { background: #AEC4F2; color: #fff; cursor: not-allowed; }
+
+  /* table */
+  .table { font-family: Inter, sans-serif; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 262px repeat(3, 1fr); border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .cell { display: flex; align-items: center; min-width: 0; }
+  .lh { height: 73px; }
+  .lf { height: 68px; }
+  .lc { height: 42px; }
+  .lr { height: 74px; }
+
+  /* Row Label Cell */
+  .label { padding: 0 24px; gap: 14px; font-weight: 700; font-size: 15px; }
+  .label.lender { background: #fff; }
+  .label.fac { background: var(--soft); }
+  .label.files { background: var(--gray); }
+
+  /* Lender Header Cell */
+  .lender-h { flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 24px; gap: 3px; background: #fff; }
+  .lender-h .n { font-weight: 500; font-size: 15px; color: #2c2e31; }
+  .lender-h .d { font-weight: 500; font-size: 12px; color: #2c2e31; opacity: .85; }
+
+  /* Facility selector */
+  .fac-cell { background: var(--soft); padding: 0 20px; position: relative; }
+  .fsel { width: 100%; height: 36px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 12px; border: 1px solid var(--border); border-radius: 6px; background: #fff; text-align: left; }
+  .fsel:hover { border-color: #c9ceda; }
+  .fsel[aria-expanded="true"] { border-color: var(--blue); }
+  .placeholder { color: var(--muted); font-weight: 600; font-size: 14px; }
+  .tags { display: flex; gap: 8px; }
+  .tag { background: var(--tint); color: #2254d3; font-weight: 700; font-size: 12px; letter-spacing: .02em; padding: 3px 8px; border-radius: 4px; }
+
+  /* Copy Access Cell */
+  .copy { width: 100%; height: 100%; padding: 0 22px; gap: 7px; justify-content: flex-start; font-weight: 600; font-size: 14px; color: var(--copy); background: #fff; text-align: left; transition: background .15s; }
+  .copy:hover:not(.is-copied) { background: #fafbfd; }
+  .copy.is-copied { background: var(--tint); }
+  .copy.is-copied .when-hover { display: none; }
+  .copy.is-copied:not(.fresh):hover .when-idle { display: none; }
+  .copy.is-copied:not(.fresh):hover .when-hover { display: inline; }
+  .copy svg { flex: none; }
+
+  /* File name cell */
+  .file { background: var(--gray); padding: 0 22px 0 24px; gap: 14px; font-weight: 500; font-size: 15px; }
+  .file .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cb { width: 16px; height: 16px; border-radius: 3px; border: 1.5px solid #787e8c; background: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; padding: 0; }
+  .cb.on { background: var(--blue); border-color: var(--blue); }
+  .cb.on::after { content: ''; width: 8px; height: 4px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(1px,-1px); }
+
+  /* Table cell + Access Selector */
+  .acc-cell { background: #fff; padding: 0 20px; transition: background .15s; position: relative; }
+  .acc-cell.selected { background: var(--tint); }
+  .acc-cell.flash { animation: flash .9s ease-out; }
+  @keyframes flash { 0% { background: #d5e2ff; } 100% { background: #fff; } }
+  .sel { width: 100%; height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border: 1px solid var(--border); border-radius: 6px; background: #fff; font-weight: 600; font-size: 15px; text-align: left; }
+  .sel:hover { border-color: #c9ceda; }
+  .sel[aria-expanded="true"] { border-color: var(--blue); }
+  .v-rd { color: var(--green); } .v-ro { color: var(--amber); } .v-na { color: var(--red); } .v-sel { color: var(--muted); }
+  .chev { width: 12px; height: 12px; flex: none; }
+  .menu { position: absolute; left: 20px; right: 20px; top: 58px; z-index: 20; background: #fff; border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 8px 24px rgba(32,36,48,.12); padding: 4px; }
+  .menu button { display: block; width: 100%; text-align: left; padding: 10px 12px; border-radius: 4px; font-weight: 600; font-size: 15px; }
+  .menu button:hover { background: var(--gray); }
+  .fmenu { top: 54px; }
+  .fmenu button { display: flex; align-items: center; gap: 10px; }
+  .fmenu .cb { pointer-events: none; }
+  .fmenu .tag { margin-left: 2px; }
+
+  .toast { position: fixed; bottom: 28px; left: 50%; transform: translate(-50%, 20px); background: #1f2330; color: #fff; font: 500 14px Inter, sans-serif; padding: 12px 18px; border-radius: 8px; opacity: 0; pointer-events: none; transition: all .25s; z-index: 50; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">
+    <svg viewBox="0 0 1055 1055" aria-hidden="true"><polygon points="85,571 85,777 526,1032 526,826" fill="#0363ED"/><polygon points="85,268 85,474 527,728 527,524" fill="#0363ED"/><polygon points="537,22 527,24 529,427 857,239 868,224 857,201" fill="#0363ED"/><polygon points="167,217 527,426 527,22 492,32" fill="#398FF7"/><polygon points="968,270 613,476 969,682" fill="#398FF7"/><polygon points="527,523 527,729 788,880 967,778" fill="#398FF7"/><polygon points="527,826 527,1032 705,930" fill="#398FF7"/></svg>
+    PactFi
+  </div>
+  <nav class="nav"><a>Deals</a><a class="on">Post-Close Portals</a><a>Trades</a><a>My Company</a></nav>
+  <div class="right"><div>Mon, June 8, 3:38 pm EST<br><span style="font-size:10px;letter-spacing:.06em;color:var(--muted)">NEW YORK CITY (GMT-4)</span></div><div class="avatar"></div></div>
+</header>
+
+<div class="layout">
+  <aside class="side">
+    <div class="portal"><b>Portal Name: XYZ Portal</b>
+      <div class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8.5 12.5h7M8.5 16.5h7"/></svg><strong>ID</strong><span>PACT-DWO3L6T</span></div>
+      <div class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5 5 19a2.1 2.1 0 0 1-3-3l4.5-4.5"/><path d="M14.5 9.5 19 5a2.1 2.1 0 0 1 3 3l-4.5 4.5"/><path d="M8.5 15.5l7-7"/><path d="M4 9.5C4 6 7 4 10 5.5M20 14.5c0 3.5-3 5.5-6 4"/></svg><strong>STAGE</strong><span>DEAL CLOSING</span></div>
+      <div class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.2c1.4-2.3 3.2-3.2 5.5-3.2s4.1.9 5.5 3.2"/></svg><strong>Permission</strong><span>Administrator</span></div>
+    </div>
+    <hr>
+    <h6 class="first">TOOLS</h6><a><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="10" rx=".6"/><rect x="13" y="3" width="8" height="6" rx=".6"/><rect x="3" y="15" width="8" height="6" rx=".6"/><rect x="13" y="11" width="8" height="10" rx=".6"/></svg>Portal Information</a><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3.5" y="4.5" width="17" height="16" rx="1.5"/><path d="M3.5 9.5h17"/><path d="M3.5 4.5h17v5h-17z" fill="currentColor"/></svg>Facilities</a><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><rect x="7.5" y="2.8" width="13.7" height="13.7" rx="1.6"/><path d="M3 7.2v12.6a1.4 1.4 0 0 0 1.4 1.4H17"/><path d="M12.3 2.8v6.2l2.4-1.6 2.4 1.6V2.8" fill="currentColor"/></svg>Holding Ledger</a>
+    <h6>DATAROOM</h6><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6.2c0-.7.5-1.2 1.2-1.2h5l2 2.2h8.6c.7 0 1.2.5 1.2 1.2v9.6c0 .7-.5 1.2-1.2 1.2H4.2c-.7 0-1.2-.5-1.2-1.2z"/><path d="M3 9.6h18"/></svg>Credit Documents</a><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6.2c0-.7.5-1.2 1.2-1.2h5l2 2.2h8.6c.7 0 1.2.5 1.2 1.2v9.6c0 .7-.5 1.2-1.2 1.2H4.2c-.7 0-1.2-.5-1.2-1.2z"/><path d="M3 9.6h18"/></svg>Borrowing Documents</a><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6.2c0-.7.5-1.2 1.2-1.2h5l2 2.2h8.6c.7 0 1.2.5 1.2 1.2v9.6c0 .7-.5 1.2-1.2 1.2H4.2c-.7 0-1.2-.5-1.2-1.2z"/><path d="M3 9.6h18"/></svg>Security Documents</a><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6.2c0-.7.5-1.2 1.2-1.2h5l2 2.2h8.6c.7 0 1.2.5 1.2 1.2v9.6c0 .7-.5 1.2-1.2 1.2H4.2c-.7 0-1.2-.5-1.2-1.2z"/><path d="M3 9.6h18"/></svg>Other Documents</a>
+    <h6>WORKFLOW</h6><a class="on" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/></svg>Access Control</a><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/></svg>Working Group</a><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/></svg>Announcements</a><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/></svg>Activity History</a>
+  </aside>
+
+  <main>
+    <div class="crumb">Post-Close Portals <span>&rsaquo;&nbsp; Access Control</span></div>
+    <h1>Access Control</h1>
+
+    <section class="card instr">
+      <h2>Instructions</h2>
+      <p>Under Relevant Facilities, confirm which facilities each lender holds — this determines which files can be permissioned for them below (files tied to facilities they don’t hold will show as unavailable).</p>
+      <p>Use the dropdown in each cell to set Read and Download, Read Only, or No Access for that lender on that document; starred files are flagged as key documents and worth double-checking.</p>
+      <p>Once one lender’s permissions are set the way you want, use Copy Access Level to apply that same access pattern to another lender instead of setting each file individually.</p>
+    </section>
+
+    <div class="toolbar">
+      <span class="status" id="status" aria-live="polite"></span>
+      <button class="save" id="save" disabled>Save</button>
+    </div>
+
+    <section class="card table" id="table" aria-label="Lender permissions"></section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  // ----- data -----
+  var LENDERS = [
+    { name: 'Atlas Credit Partners',     sub: 'PACT-LEN-014 · Fund',            fac: ['TL B', 'RCF']  },
+    { name: 'Meridian Capital Fund II',  sub: 'PACT-LEN-027 · Fund',            fac: ['TL B', 'DDTL'] },
+    { name: 'Northbridge Insurance Co.', sub: 'PACT-LEN-042 · Insurance Co.',   fac: ['TL B']         }
+  ];
+  var FILES = [
+    { name: 'Credit Agreement.pdf',   star: true  },
+    { name: 'Revolver Agreement.pdf', star: false },
+    { name: 'Amendment No. 1.pdf',    star: false },
+    { name: 'KYC Package.pdf',        star: true  }
+  ];
+  var LEVELS = { rd: 'Read and Download', ro: 'Read Only', na: 'No Access', sel: 'Select' };
+  var OPTIONS = ['rd', 'ro', 'na'];
+  // access[lender][file]
+  var saved = [
+    ['rd', 'rd', 'ro', 'na'],
+    ['rd', 'sel', 'ro', 'na'],
+    ['rd', 'sel', 'sel', 'na']
+  ];
+  var access = saved.map(function (c) { return c.slice(); });
+  var copySource = null;   // index of lender whose access is copied
+  var openMenu = null;     // {l, f}
+  var ALL_FAC = ['TL B', 'RCF', 'DDTL'];
+  var fac = LENDERS.map(function (L) { return L.fac.slice(); });
+  var savedFac = fac.map(function (c) { return c.slice(); });
+  var openFac = null;      // lender index whose facilities menu is open
+  var copyRows = [];       // file rows included in the current copy
+  var flashCol = null;
+  var flashRows = [];
+  var justCopied = false;  // keeps the label on "Copied" until the pointer leaves the cell
+
+  // ----- svg bits -----
+  var CHEV = function (c) { return '<svg class="chev" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="' + c + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'; };
+  var COLORS = { rd: '#3e874e', ro: '#ae7b24', na: '#b74941', sel: '#8b92a0' };
+  var COPY_ICON = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="4.5" y="4.5" width="8" height="8" rx="1.5" stroke="#8b92a0" stroke-width="1.2"/><path d="M9.5 2.5V2C9.5 1.7 9.3 1.5 9 1.5H2C1.7 1.5 1.5 1.7 1.5 2V9C1.5 9.3 1.7 9.5 2 9.5H2.5" stroke="#8b92a0" stroke-width="1.2" stroke-linecap="round"/></svg>';
+  var FILE_ICON = '<svg width="14" height="16" viewBox="0 0 14 16" fill="none"><path d="M2 1H8.5L12.5 5V14.2C12.5 14.6 12.2 15 11.8 15H2C1.6 15 1.3 14.6 1.3 14.2V1.8C1.3 1.4 1.6 1 2 1Z" stroke="#8b92a0" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1V5H12.5" stroke="#8b92a0" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+  var STAR = '<svg width="14" height="14" viewBox="0 0 14 14" fill="#8b92a0"><path d="M7 .9l1.8 3.9 4.2.5-3.1 2.9.8 4.2L7 10.2 3.3 12.4l.8-4.2L1 5.3l4.2-.5L7 .9z"/></svg>';
+
+  var checked = {};   // checkbox UI state only (no prototype logic)
+
+  // ----- helpers -----
+  function dirty() {
+    for (var l = 0; l < access.length; l++) {
+      for (var f = 0; f < FILES.length; f++) if (access[l][f] !== saved[l][f]) return true;
+      if (fac[l].join('|') !== savedFac[l].join('|')) return true;
+    }
+    return false;
+  }
+  function copyCellHtml(l) {
+    if (copySource === null)
+      return '<button class="cell copy" data-act="copy" data-l="' + l + '">' + COPY_ICON + 'Copy Access Level</button>';
+    if (copySource === l)
+      return '<button class="cell copy is-copied' + (justCopied ? ' fresh' : '') + '" data-act="clear" data-l="' + l + '" aria-label="Copied. Click to clear copy">' + COPY_ICON +
+             '<span class="when-idle">Copied</span><span class="when-hover">Clear Copy</span></button>';
+    return '<button class="cell copy" data-act="paste" data-l="' + l + '">' + COPY_ICON + 'Paste Access Level</button>';
+  }
+  function facHtml(l) {
+    var open = openFac === l;
+    var tags = fac[l].length ? fac[l].map(function (t) { return '<span class="tag">' + t + '</span>'; }).join('') : '<span class="placeholder">Select facilities</span>';
+    var h = '<button class="fsel" data-act="facopen" data-l="' + l + '" aria-haspopup="listbox" aria-expanded="' + (open ? 'true' : 'false') + '"><div class="tags">' + tags + '</div>' + CHEV('#8b92a0') + '</button>';
+    if (open) {
+      h += '<div class="menu fmenu" role="listbox" aria-multiselectable="true">' + ALL_FAC.map(function (t) {
+        var on = fac[l].indexOf(t) > -1;
+        return '<button role="option" aria-selected="' + on + '" data-act="facopt" data-l="' + l + '" data-t="' + t + '"><span class="cb' + (on ? ' on' : '') + '"></span><span class="tag">' + t + '</span></button>';
+      }).join('') + '</div>';
+    }
+    return h;
+  }
+  function selectorHtml(l, f) {
+    var v = access[l][f], expanded = openMenu && openMenu.l === l && openMenu.f === f;
+    var h = '<button class="sel v-' + v + '" data-act="open" data-l="' + l + '" data-f="' + f + '" aria-haspopup="listbox" aria-expanded="' + (expanded ? 'true' : 'false') + '">' +
+            '<span>' + LEVELS[v] + '</span>' + CHEV(COLORS[v]) + '</button>';
+    if (expanded) {
+      h += '<div class="menu" role="listbox">' + OPTIONS.map(function (o) {
+        return '<button role="option" class="v-' + o + '" data-act="choose" data-l="' + l + '" data-f="' + f + '" data-v="' + o + '">' + LEVELS[o] + '</button>';
+      }).join('') + '</div>';
+    }
+    return h;
+  }
+
+  // ----- render -----
+  function render() {
+    var h = '';
+    // header row
+    h += '<div class="row"><div class="cell label lender" style="font-size:15px">Lender</div>' +
+      LENDERS.map(function (L) { return '<div class="cell lh lender-h"><span class="n">' + L.name + '</span><span class="d">' + L.sub + '</span></div>'; }).join('') + '</div>';
+    // facilities
+    h += '<div class="row"><div class="cell lf label fac">Relevant Facilities</div>' +
+      LENDERS.map(function (L, l) { return '<div class="cell lf fac-cell">' + facHtml(l) + '</div>'; }).join('') + '</div>';
+    // copy row
+    h += '<div class="row"><div class="cell lc label files"><button class="cb' + (checked.all ? ' on' : '') + '" data-act="check" data-k="all" aria-label="Select all files"></button>Files</div>' +
+      LENDERS.map(function (L, l) { return '<div class="cell lc" style="padding:0">' + copyCellHtml(l) + '</div>'; }).join('') + '</div>';
+    // files
+    FILES.forEach(function (F, f) {
+      h += '<div class="row"><div class="cell lr file"><button class="cb' + (checked['f' + f] ? ' on' : '') + '" data-act="check" data-k="f' + f + '" aria-label="Select ' + F.name + '"></button>' +
+           '<span class="name">' + F.name + '</span></div>' +
+        LENDERS.map(function (L, l) {
+          var cls = 'cell lr acc-cell' + (copySource === l && copyRows.indexOf(f) > -1 ? ' selected' : '') + (flashCol === l && flashRows.indexOf(f) > -1 ? ' flash' : '');
+          return '<div class="' + cls + '">' + selectorHtml(l, f) + '</div>';
+        }).join('') + '</div>';
+    });
+    document.getElementById('table').innerHTML = h;
+
+    var d = dirty();
+    document.getElementById('save').disabled = !d;
+    document.getElementById('status').textContent = d ? 'Unsaved changes' : '';
+  }
+
+  var toastT;
+  function toast(msg) {
+    var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+
+  // ----- events -----
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b) { if (openMenu || openFac !== null) { openMenu = null; openFac = null; render(); } return; }
+    var act = b.dataset.act, l = +b.dataset.l, f = +b.dataset.f;
+    if (act === 'facopen') {
+      openFac = (openFac === l) ? null : l; openMenu = null;
+    } else if (act === 'facopt') {
+      var t = b.dataset.t, i = fac[l].indexOf(t);
+      if (i > -1) fac[l].splice(i, 1); else fac[l].push(t);
+      fac[l].sort(function (a, c) { return ALL_FAC.indexOf(a) - ALL_FAC.indexOf(c); });
+    } else if (act === 'open') {
+      openMenu = (openMenu && openMenu.l === l && openMenu.f === f) ? null : { l: l, f: f }; openFac = null;
+    } else if (act === 'choose') {
+      access[l][f] = b.dataset.v; openMenu = null;
+    } else if (act === 'copy') {
+      var rows = []; FILES.forEach(function (_, i) { if (checked['f' + i]) rows.push(i); });
+      copyRows = rows.length ? rows : FILES.map(function (_, i) { return i; });  // nothing ticked = whole column
+      copySource = l; openMenu = null; openFac = null; justCopied = true;
+    } else if (act === 'clear') {
+      copySource = null; copyRows = [];
+    } else if (act === 'paste') {
+      copyRows.forEach(function (i) { access[l][i] = access[copySource][i]; });
+      flashCol = l; flashRows = copyRows.slice(); openMenu = null;
+      toast(copyRows.length === FILES.length
+        ? 'Pasted access from ' + LENDERS[copySource].name + ' to ' + LENDERS[l].name
+        : 'Pasted ' + copyRows.length + ' file' + (copyRows.length > 1 ? 's' : '') + ' from ' + LENDERS[copySource].name + ' to ' + LENDERS[l].name);
+    } else if (act === 'check') {
+      var k = b.dataset.k;
+      if (k === 'all') { var on = !checked.all; checked = { all: on }; if (on) FILES.forEach(function (_, i) { checked['f' + i] = true; }); }
+      else { checked[k] = !checked[k]; checked.all = FILES.every(function (_, i) { return checked['f' + i]; }); }
+    }
+    render(); flashCol = null; flashRows = [];
+  });
+  document.addEventListener('mouseout', function (e) {
+    var c = e.target.closest && e.target.closest('.copy.is-copied');
+    if (c && justCopied && !c.contains(e.relatedTarget)) { justCopied = false; c.classList.remove('fresh'); }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (openMenu || openFac !== null)) { openMenu = null; openFac = null; render(); } });
+
+  document.getElementById('save').addEventListener('click', function () {
+    saved = access.map(function (c) { return c.slice(); });
+    savedFac = fac.map(function (c) { return c.slice(); });
+    copySource = null; copyRows = []; openMenu = null; openFac = null;
+    checked = {};  // deselect all files after saving
+    render(); toast('Changes saved');
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
