@@ -70,6 +70,9 @@
   .save { font-family: Inter, sans-serif; font-weight: 600; font-size: 14px; height: 40px; padding: 0 28px; border-radius: 6px; background: #0363ED; color: #fff; transition: background .15s; }
   .save:hover:not(:disabled) { background: #0252c4; }
   .save:disabled { background: #AEC4F2; color: #fff; cursor: not-allowed; }
+  .cancel { font-family: Inter, sans-serif; font-weight: 600; font-size: 14px; height: 40px; padding: 0 24px; border-radius: 6px; background: #fff; color: #0363ED; border: 1px solid #0363ED; transition: background .15s; }
+  .cancel:hover { background: var(--tint); }
+  .cancel:focus-visible, .save:focus-visible { outline: 2px solid #0363ED; outline-offset: 2px; }
 
   /* table */
   .table { font-family: Inter, sans-serif; overflow: hidden; }
@@ -176,6 +179,7 @@
 
     <div class="toolbar">
       <span class="status" id="status" aria-live="polite"></span>
+      <button class="cancel" id="cancel" type="button">Cancel</button>
       <button class="save" id="save" disabled>Save</button>
     </div>
 
@@ -340,6 +344,14 @@
     if (c && justCopied && !c.contains(e.relatedTarget)) { justCopied = false; c.classList.remove('fresh'); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (openMenu || openFac !== null)) { openMenu = null; openFac = null; render(); } });
+
+  // Cancel: always active. Deselects whatever is copied / ticked / open; leaves edited values alone.
+  document.getElementById('cancel').addEventListener('click', function () {
+    var had = copySource !== null || openMenu !== null || openFac !== null || Object.keys(checked).some(function (k) { return checked[k]; });
+    copySource = null; copyRows = []; openMenu = null; openFac = null; justCopied = false; checked = {};
+    render();
+    if (had) toast('Selection cleared');
+  });
 
   document.getElementById('save').addEventListener('click', function () {
     saved = access.map(function (c) { return c.slice(); });
