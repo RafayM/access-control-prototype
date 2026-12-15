@@ -361,6 +361,15 @@
     render(); toast('Changes saved');
   });
 
+  // Scale the whole page down proportionally when the window (or the iframe it sits in) is narrower than the 1280px design.
+  var DESIGN_W = 1280;
+  function fit() {
+    var w = document.documentElement.clientWidth, z = Math.min(1, w / DESIGN_W);
+    document.body.style.zoom = z < 1 ? z : '';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
   render();
 })();
 </script>
