@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holding Ledger Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Urbanist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #202430;
+    --copy: #5c6471;
+    --muted: #8b92a0;
+    --line: #e6e8ee;
+    --border: #e1e3ea;
+    --blue: #3a72e8;
+    --tint: #eff3ff;
+    --soft: #f6f8fc;
+    --gray: #f4f5f7;
+    --green: #3e874e;
+    --amber: #ae7b24;
+    --red: #b74941;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: 'Urbanist', 'Inter', system-ui, sans-serif; color: var(--ink); background: #fff; min-width: 1280px; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  /* chrome */
+  .topbar { height: 56px; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 22px; background: #fff; position: relative; z-index: 5; }
+  .logo { display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 500; width: 160px; }
+  .logo svg { width: 20px; height: 20px; }
+  .nav { display: flex; height: 100%; }
+  .nav a { display: flex; align-items: center; padding: 0 20px 0 18px; font-size: 15px; color: var(--ink); text-decoration: none; font-weight: 500; }
+  .nav a.on { color: var(--blue); box-shadow: inset 0 -2px 0 var(--blue); }
+  .right { margin-left: auto; display: flex; align-items: center; gap: 28px; font-size: 12px; color: var(--copy); text-align: right; line-height: 1.5; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg,#d7b8a3,#8a6a58); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border); }
+  .layout { display: flex; min-height: calc(100vh - 56px); }
+  .side { width: 256px; flex: none; background: #eaeaf1; border-right: 1px solid #dadbe7; padding: 16px 0 0; color: #585b89; }
+  .portal { background: #fff; border-radius: 4px; margin: 0 16px; padding: 10px 8px 8px; }
+  .portal b { display: block; font-weight: 600; font-size: 16px; line-height: 24px; color: #585b89; }
+  .portal .meta { display: flex; align-items: center; gap: 8px; height: 24px; font-size: 13px; color: #585b89; }
+  .portal .meta svg { width: 16px; height: 16px; flex: none; }
+  .portal .meta strong { font-weight: 600; }
+  .portal .meta span { font-weight: 400; }
+  .side hr { border: 0; border-top: 1px solid #dadbe7; margin: 16px 16px 0; }
+  .side h6 { margin: 0; padding: 0 16px; height: 20px; line-height: 20px; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: #8386af; }
+  .side h6.first { margin-top: 14px; }
+  .side h6 + a { margin-top: 6px; }
+  .side a + h6 { margin-top: 15px; }
+  .side a { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; font-size: 16px; font-weight: 400; color: #585b89; text-decoration: none; }
+  .side a svg { width: 16px; height: 16px; flex: none; }
+  .side a.on { background: #dadbe7; color: #0363ED; font-weight: 500; }
+  main { flex: 1; padding: 20px 24px 60px; min-width: 0; }
+  .crumb { font-size: 14px; color: var(--muted); margin-bottom: 18px; }
+  .crumb span { color: var(--ink); margin-left: 14px; }
+  h1 { font-weight: 500; font-size: 24px; margin: 0 0 38px; }
+
+  .card { border: 1px solid #dadbe7; border-radius: 4px; background: #fff; }
+  .instr { padding: 24px; margin-bottom: 24px; }
+  .instr h2 { margin: 0 0 20px; font-size: 16px; font-weight: 500; }
+  .instr p { margin: 0 0 8px; font-size: 14px; color: #757575; font-weight: 500; line-height: 17px; }
+  .instr p:last-child { margin: 0; }
+  .instr p::before { content: '\2192'; margin-right: 6px; }
+
+  main { flex: 1; padding: 20px 24px 60px; min-width: 0; }
+  .crumb { font-size: 14px; color: var(--muted); margin-bottom: 18px; }
+  .crumb span { color: var(--ink); margin-left: 14px; }
+  .head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 30px; }
+  h1 { font-weight: 500; font-size: 24px; margin: 0; }
+  .save { font-family: Inter, sans-serif; font-weight: 600; font-size: 14px; height: 40px; padding: 0 28px; border-radius: 6px; background: #0363ED; color: #fff; transition: background .15s; }
+  .save:hover:not(:disabled) { background: #0252c4; }
+  .save { cursor: pointer; }
+  .card { border: 1px solid #dadbe7; border-radius: 4px; background: #fff; }
+  .lcard { padding: 0; overflow: hidden; }
+
+  /* ledger table */
+  .scroller { overflow-x: auto; padding-bottom: 4px; }
+  .ledger { font-family: Inter, sans-serif; width: max-content; min-width: 0; }
+  .tr { display: grid; transition: grid-template-columns .28s ease; }
+  .tr > div { min-width: 0; overflow: hidden; }
+  .tr > div > span { display: block; padding: 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gs { border-left: 1px solid var(--line); }
+  .grp { height: 44px; background: #eef0f8; display: flex; align-items: center; justify-content: space-between; overflow: hidden; }
+  .grp.gs { border-left-color: #fff; }
+  .grp .t { padding: 0 8px 0 12px; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tog { width: 18px; height: 18px; margin-right: 12px; flex: none; border-radius: 50%; border: 1px solid #aeb3c6; background: #fff; display: grid; place-items: center; color: #585b89; transition: background .15s, border-color .15s; }
+  .tog:hover { background: var(--tint); border-color: var(--blue); color: var(--blue); }
+  .tog svg { width: 9px; height: 9px; }
+  .tog .v { transition: opacity .15s; }
+  .tog[aria-expanded="true"] .v { opacity: 0; }
+  .sub { height: 34px; background: #f8f9fc; border-bottom: 1px solid var(--line); align-items: center; font-size: 12px; font-weight: 600; color: #8386af; }
+  .sub > span { line-height: 34px; }
+  .row { height: 48px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .row:last-child { border-bottom: 0; }
+  .row > div { display: flex; align-items: center; }
+  .row:hover > div { background: #fafbfd; }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 4px; font-weight: 600; font-size: 12px; line-height: 16px; }
+  .b-active { background: #e4f4e8; color: var(--green); }
+  .b-undrawn { background: #eceef5; color: #585b89; }
+  .toast { position: fixed; bottom: 28px; left: 50%; transform: translate(-50%, 20px); background: #1f2330; color: #fff; font: 500 14px Inter, sans-serif; padding: 12px 18px; border-radius: 8px; opacity: 0; pointer-events: none; transition: all .25s; z-index: 50; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style></head>
+<body>
+
+<header class="topbar">
+  <div class="logo">
+    <svg viewBox="0 0 1055 1055" aria-hidden="true"><polygon points="85,571 85,777 526,1032 526,826" fill="#0363ED"/><polygon points="85,268 85,474 527,728 527,524" fill="#0363ED"/><polygon points="537,22 527,24 529,427 857,239 868,224 857,201" fill="#0363ED"/><polygon points="167,217 527,426 527,22 492,32" fill="#398FF7"/><polygon points="968,270 613,476 969,682" fill="#398FF7"/><polygon points="527,523 527,729 788,880 967,778" fill="#398FF7"/><polygon points="527,826 527,1032 705,930" fill="#398FF7"/></svg>
+    PactFi
+  </div>
+  <nav class="nav"><a>Deals</a><a class="on">Post-Close Portals</a><a>Trades</a><a>My Company</a></nav>
+  <div class="right"><div>Mon, June 8, 3:38 pm EST<br><span style="font-size:10px;letter-spacing:.06em;color:var(--muted)">NEW YORK CITY (GMT-4)</span></div><div class="avatar"></div></div>
+</header>
+
+<div class="layout">
+  <aside class="side">
+    <div class="portal"><b>Portal Name: XYZ Portal</b>
+      <div class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8.5 12.5h7M8.5 16.5h7"/></svg><strong>ID</strong><span>PACT-DWO3L6T</span></div>
+      <div class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5 5 19a2.1 2.1 0 0 1-3-3l4.5-4.5"/><path d="M14.5 9.5 19 5a2.1 2.1 0 0 1 3 3l-4.5 4.5"/><path d="M8.5 15.5l7-7"/><path d="M4 9.5C4 6 7 4 10 5.5M20 14.5c0 3.5-3 5.5-6 4"/></svg><strong>STAGE</strong><span>DEAL CLOSING</span></div>
+      <div class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.2c1.4-2.3 3.2-3.2 5.5-3.2s4.1.9 5.5 3.2"/></svg><strong>Permission</strong><span>Administrator</span></div>
+    </div>
+    <hr>
+    <h6 class="first">TOOLS</h6><a><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="10" rx=".6"/><rect x="13" y="3" width="8" height="6" rx=".6"/><rect x="3" y="15" width="8" height="6" rx=".6"/><rect x="13" y="11" width="8" height="10" rx=".6"/></svg>Portal Information</a><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3.5" y="4.5" width="17" height="16" rx="1.5"/><path d="M3.5 9.5h17"/><path d="M3.5 4.5h17v5h-17z" fill="currentColor"/></svg>Facilities</a><a class="on" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><rect x="7.5" y="2.8" width="13.7" height="13.7" rx="1.6"/><path d="M3 7.2v12.6a1.4 1.4 0 0 0 1.4 1.4H17"/><path d="M12.3 2.8v6.2l2.4-1.6 2.4 1.6V2.8" fill="currentColor"/></svg>Holding Ledger</a>
+    <h6>DATAROOM</h6><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6.2c0-.7.5-1.2 1.2-1.2h5l2 2.2h8.6c.7 0 1.2.5 1.2 1.2v9.6c0 .7-.5 1.2-1.2 1.2H4.2c-.7 0-1.2-.5-1.2-1.2z"/><path d="M3 9.6h18"/></svg>Credit Documents</a><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6.2c0-.7.5-1.2 1.2-1.2h5l2 2.2h8.6c.7 0 1.2.5 1.2 1.2v9.6c0 .7-.5 1.2-1.2 1.2H4.2c-.7 0-1.2-.5-1.2-1.2z"/><path d="M3 9.6h18"/></svg>Borrowing Documents</a><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6.2c0-.7.5-1.2 1.2-1.2h5l2 2.2h8.6c.7 0 1.2.5 1.2 1.2v9.6c0 .7-.5 1.2-1.2 1.2H4.2c-.7 0-1.2-.5-1.2-1.2z"/><path d="M3 9.6h18"/></svg>Security Documents</a><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6.2c0-.7.5-1.2 1.2-1.2h5l2 2.2h8.6c.7 0 1.2.5 1.2 1.2v9.6c0 .7-.5 1.2-1.2 1.2H4.2c-.7 0-1.2-.5-1.2-1.2z"/><path d="M3 9.6h18"/></svg>Other Documents</a>
+    <h6>WORKFLOW</h6><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/></svg>Access Control</a><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/></svg>Working Group</a><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/></svg>Announcements</a><a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/></svg>Activity History</a>
+  </aside>
+
+  <main>
+    <div class="crumb">Post-Close Portals <span>&rsaquo;&nbsp; Holding Ledger</span></div>
+    <div class="head">
+      <h1>Holding Ledger</h1>
+      <button class="save" id="export">Export Ledger</button>
+    </div>
+    <section class="card lcard">
+      <div class="scroller"><div class="ledger" id="ledger" role="table" aria-label="Holding Ledger"></div></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  // key column stays visible when its group is collapsed; cw = width of that column when collapsed
+  var GROUPS = [
+    { name: 'Holder', cols: [['Lender Name',200,'key'],['Lender ID',130],['Type',100],['Relationship Mgr.',150]], cw: 200 },
+    { name: 'Facility', cols: [['Facility Name',190,'key'],['Facility ID',130],['Tranche',130]], cw: 190 },
+    { name: 'Position', cols: [['Committed',130,'key'],['Funded',130],['Unfunded',130],['% of Facility',110]], cw: 150 },
+    { name: 'Trade Details', cols: [['Trade Date',120,'key'],['Settlement',120],['Trade Type',160],['Price (% Par)',120]], cw: 160 },
+    { name: 'Payment & Status', cols: [['Last Payment',120],['Next Payment',120],['Interest Accrued',140],['Status',100,'key']], cw: 190 }
+  ];
+  var ROWS = [
+    ['Atlas Credit Partners','PACT-LEN-014','Fund','Sarah Kim','Term Loan B','PACT-FAC-001','Senior Secured','$32,000,000','$32,000,000','$0','37.6%','Mar 10, 2025','Mar 14, 2025','Primary Allocation','100.000','Jul 14, 2025','Oct 14, 2025','$184,320','Active'],
+    ['Atlas Credit Partners','PACT-LEN-014','Fund','Sarah Kim','Revolving Credit Facility','PACT-FAC-002','Senior Secured','$10,000,000','$3,000,000','$7,000,000','40.0%','Mar 10, 2025','Mar 14, 2025','Primary Allocation','100.000','Jul 14, 2025','Oct 14, 2025','$12,750','Active'],
+    ['Meridian Capital Fund II','PACT-LEN-027','Fund','David Chen','Term Loan B','PACT-FAC-001','Senior Secured','$29,000,000','$29,000,000','$0','34.1%','Jun 2, 2025','Jun 5, 2025','Assignment','99.500','Jul 14, 2025','Oct 14, 2025','$167,090','Active'],
+    ['Meridian Capital Fund II','PACT-LEN-027','Fund','David Chen','Delayed Draw Term Loan','PACT-FAC-003','Senior Secured','$15,000,000','$0','$15,000,000','100.0%','Mar 10, 2025','Mar 14, 2025','Primary Allocation','100.000','—','—','$0','Undrawn'],
+    ['Northbridge Insurance Co.','PACT-LEN-042','Insurance Co.','David Chen','Term Loan B','PACT-FAC-001','Senior Secured','$24,000,000','$24,000,000','$0','28.2%','Jul 18, 2025','Jul 22, 2025','Participation','99.750','Jul 14, 2025','Oct 14, 2025','$138,240','Active']
+  ];
+  var open = GROUPS.map(function () { return false; });
+  var PLUS = '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 5h7"/><path class="v" d="M5 1.5v7"/></svg>';
+
+  // flat column list
+  var cols = [];
+  GROUPS.forEach(function (g, gi) { g.cols.forEach(function (c, ci) { cols.push({ g: gi, first: ci === 0, name: c[0], w: c[1], key: c[2] === 'key' }); }); });
+
+  function template() {
+    var w = cols.map(function (c) {
+      if (open[c.g]) return c.w;
+      return c.key ? GROUPS[c.g].cw : 0;
+    });
+    // fill the card: share any leftover width across the visible columns so there is no empty space on the right
+    var avail = document.getElementById('ledger').parentElement.clientWidth;
+    var sum = w.reduce(function (a, b) { return a + b; }, 0);
+    if (avail > sum) {
+      var extra = avail - sum, used = 0, last = -1;
+      w.forEach(function (x, i) { if (x > 0) last = i; });
+      w = w.map(function (x, i) {
+        if (!x) return 0;
+        var add = i === last ? extra - used : Math.floor(extra * x / sum);
+        used += add; return x + add;
+      });
+    }
+    return w.map(function (x) { return x + 'px'; }).join(' ');
+  }
+  function visible(c) { return open[c.g] || c.key; }
+  function firstVisible(ci) { // group divider goes on the first rendered column of each group (other than the first group)
+    return cols[ci].first && cols[ci].g > 0;
+  }
+
+  function build() {
+    var h = '<div class="tr" data-r>';
+    GROUPS.forEach(function (g, gi) {
+      h += '<div class="grp' + (gi ? ' gs' : '') + '" style="grid-column: span ' + g.cols.length + '"><span class="t">' + g.name + '</span>' +
+        '<button class="tog" data-g="' + gi + '" aria-expanded="' + open[gi] + '" aria-label="' + (open[gi] ? 'Collapse ' : 'Expand ') + g.name + ' columns">' + PLUS + '</button></div>';
+    });
+    h += '</div><div class="tr sub" data-r>';
+    cols.forEach(function (c, i) { h += '<div class="' + (firstVisible(i) ? 'gs' : '') + '"><span>' + c.name + '</span></div>'; });
+    h += '</div>';
+    ROWS.forEach(function (r) {
+      h += '<div class="tr row" data-r>';
+      r.forEach(function (v, i) {
+        var inner = (i === r.length - 1) ? '<span class="badge ' + (v === 'Active' ? 'b-active' : 'b-undrawn') + '">' + v + '</span>' : v;
+        h += '<div class="' + (firstVisible(i) ? 'gs' : '') + '"><span>' + inner + '</span></div>';
+      });
+      h += '</div>';
+    });
+    document.getElementById('ledger').innerHTML = h;
+    apply();
+  }
+  function apply() {
+    var t = template();
+    [].forEach.call(document.querySelectorAll('[data-r]'), function (r) { r.style.gridTemplateColumns = t; });
+    [].forEach.call(document.querySelectorAll('.tog'), function (b) {
+      var gi = +b.dataset.g;
+      b.setAttribute('aria-expanded', open[gi]);
+      b.setAttribute('aria-label', (open[gi] ? 'Collapse ' : 'Expand ') + GROUPS[gi].name + ' columns');
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('.tog');
+    if (b) { var gi = +b.dataset.g; open[gi] = !open[gi]; apply(); return; }
+    if (e.target.closest('#export')) toast('Ledger exported');
+  });
+
+  var toastT;
+  function toast(msg) {
+    var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+
+  // Scale the whole page down proportionally when the window (or the iframe it sits in) is narrower than the 1280px design.
+  var DESIGN_W = 1280;
+  function fit() {
+    var w = document.documentElement.clientWidth, z = Math.min(1, w / DESIGN_W);
+    document.body.style.zoom = z < 1 ? z : '';
+  }
+  window.addEventListener('resize', function () { fit(); apply(); });
+  fit();
+  build();
+})();
+</script>
+</body>
+</html>
