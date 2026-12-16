@@ -243,8 +243,8 @@
     if (copySource === null)
       return '<button class="cell copy" data-act="copy" data-l="' + l + '">' + COPY_ICON + 'Copy Access Level</button>';
     if (copySource === l)
-      return '<button class="cell copy is-copied' + (justCopied ? ' fresh' : '') + '" data-act="clear" data-l="' + l + '" aria-label="Copied. Click to clear copy">' + COPY_ICON +
-             '<span class="when-idle">Copied</span><span class="when-hover">Clear Copy</span></button>';
+      return '<button class="cell copy is-copied' + (justCopied ? ' fresh' : '') + '" data-act="clear" data-l="' + l + '" aria-label="Clear copy">' + COPY_ICON +
+             'Clear Copy</button>';
     return '<button class="cell copy" data-act="paste" data-l="' + l + '">' + COPY_ICON + 'Paste Access Level</button>';
   }
   function facHtml(l) {
