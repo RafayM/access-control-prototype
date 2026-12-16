@@ -36,7 +36,7 @@
   .nav a.on { color: var(--blue); box-shadow: inset 0 -2px 0 var(--blue); }
   .right { margin-left: auto; display: flex; align-items: center; gap: 28px; font-size: 12px; color: var(--copy); text-align: right; line-height: 1.5; }
   .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg,#d7b8a3,#8a6a58); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border); }
-  .layout { display: flex; min-height: calc(100vh - 56px); }
+  .layout { display: flex; min-height: calc(100vh / var(--z, 1) - 56px); }
   .side { width: 256px; flex: none; background: #eaeaf1; border-right: 1px solid #dadbe7; padding: 16px 0 0; color: #585b89; }
   .portal { background: #fff; border-radius: 4px; margin: 0 16px; padding: 10px 8px 8px; }
   .portal b { display: block; font-weight: 600; font-size: 16px; line-height: 24px; color: #585b89; }
@@ -366,6 +366,7 @@
   function fit() {
     var w = document.documentElement.clientWidth, z = Math.min(1, w / DESIGN_W);
     document.body.style.zoom = z < 1 ? z : '';
+    document.documentElement.style.setProperty('--z', z < 1 ? z : 1);
   }
   window.addEventListener('resize', fit);
   fit();
